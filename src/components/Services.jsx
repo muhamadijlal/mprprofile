@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import HvacScene from './HvacScene.jsx'
-import { Section, SecHead, Wrap } from './ui.jsx'
+import { Crosshair, Section, SecHead, Wrap } from './ui.jsx'
 import { clamp, ease, useMedia, usePinned } from '../hooks/scroll.jsx'
 import { sceneLabels, services } from '../data/content.js'
 
@@ -71,6 +71,7 @@ export default function Services() {
           </div>
 
           <div className="frame frame-scene aspect-[4/5] !p-0 lg:aspect-auto lg:h-[min(calc(100vh-85px-72px),680px)]">
+            <Crosshair />
             <HvacScene stateRef={state} labels={sceneLabels} className="size-full" autoRotate={false} tilt={false} />
             <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
             <span className="absolute bottom-3 left-4 font-mono text-[11.5px] text-dim">GAMBAR 02 — TAMPAK URAI (EXPLODED VIEW)</span>

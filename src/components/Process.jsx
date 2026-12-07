@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Section, SecHead, Wrap, PAD, Frame } from './ui.jsx'
+import { Section, SecHead, Wrap, PAD, Frame, Crosshair } from './ui.jsx'
 import { Reveal, useMedia, usePinned } from '../hooks/scroll.jsx'
 import { steps } from '../data/content.js'
 import { asset } from '../data/assets.js'
@@ -58,6 +58,7 @@ export default function Process() {
                 <div className="relative size-full overflow-hidden">
                   <img ref={photo} src={asset('img/hvac_.jpeg')} alt="Teknisi mengelas pipa tembaga refrigeran dengan APD lengkap di plafon gedung" className="absolute inset-0 !size-full object-cover object-[50%_35%] will-change-transform" />
                 </div>
+                <Crosshair />
                 <span className="corner tl" /><span className="corner tr" /><span className="corner bl" /><span className="corner br" />
               </div>
               <div className="flex flex-col justify-center">

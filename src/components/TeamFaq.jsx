@@ -6,6 +6,7 @@ import { asset } from '../data/assets.js'
 
 export default function TeamFaq() {
   const [open, setOpen] = useState(null)
+  const [faqOpen, setFaqOpen] = useState(0) // hanya satu pertanyaan terbuka pada satu waktu
   useEffect(() => {
     if (open === null) return
     const onKey = (e) => { if (e.key === 'Escape') setOpen(null) }
@@ -54,8 +55,8 @@ export default function TeamFaq() {
             <h2 className="mb-7 font-display text-[clamp(34px,4.4vw,58px)] font-semibold leading-[1.02]">Pertanyaan umum</h2>
             <div className="border-b border-ln">
               {faqs.map(([q, a], i) => (
-                <details key={q} open={i === 0} className="border-t border-ln">
-                  <summary className="relative cursor-pointer py-[18px] pr-10 text-[17.5px] font-medium">
+                <details key={q} open={faqOpen === i} className="border-t border-ln">
+                  <summary onClick={(e) => { e.preventDefault(); setFaqOpen(faqOpen === i ? null : i) }} className="relative cursor-pointer py-[18px] pr-10 text-[17.5px] font-medium">
                     {q}
                     <span className="plus absolute right-1 top-1/2 -translate-y-1/2 font-mono text-[22px] text-accent transition-transform duration-300" aria-hidden="true">+</span>
                   </summary>

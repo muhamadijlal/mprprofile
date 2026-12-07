@@ -191,15 +191,38 @@ function buildUnit() {
   grid.material.opacity = 0.32
   grid.material.depthWrite = false
 
-  return { unit, parts, blades, grid }
+  // --- garis dimensi (skema, 1 satuan = 500 mm) ---
+  const dims = []
+  const V = (x, y, z) => new THREE.Vector3(x, y, z)
+  const addDim = (key, parent, a, b, tick, ext = []) => {
+    const pts = [a.x, a.y, a.z, b.x, b.y, b.z]
+    for (const e of [a, b]) pts.push(e.x - tick.x, e.y - tick.y, e.z - tick.z, e.x + tick.x, e.y + tick.y, e.z + tick.z)
+    for (const [f, t] of ext) pts.push(f.x, f.y, f.z, t.x, t.y, t.z)
+    const mat = new THREE.LineBasicMaterial({ color: MARK, transparent: true, opacity: 0 })
+    parent.add(new THREE.LineSegments(segs(pts), mat))
+    dims.push({ key, mat, parent, anchor: a.clone().add(b).multiplyScalar(0.5) })
+  }
+  const off = 0.5
+  addDim('w', unit, V(-W / 2, -0.1, D / 2 + off), V(W / 2, -0.1, D / 2 + off), V(0, 0, 0.1),
+    [[V(-W / 2, -0.1, D / 2), V(-W / 2, -0.1, D / 2 + off + 0.08)], [V(W / 2, -0.1, D / 2), V(W / 2, -0.1, D / 2 + off + 0.08)]])
+  addDim('h', unit, V(W / 2 + off, -0.1, D / 2), V(W / 2 + off, H, D / 2), V(0.1, 0, 0),
+    [[V(W / 2, H, D / 2), V(W / 2 + off + 0.08, H, D / 2)], [V(W / 2, -0.1, D / 2), V(W / 2 + off + 0.08, -0.1, D / 2)]])
+  addDim('d', unit, V(-W / 2 - off, -0.1, -D / 2), V(-W / 2 - off, -0.1, D / 2), V(0.1, 0, 0),
+    [[V(-W / 2, -0.1, -D / 2), V(-W / 2 - off - 0.08, -0.1, -D / 2)], [V(-W / 2, -0.1, D / 2), V(-W / 2 - off - 0.08, -0.1, D / 2)]])
+  addDim('fan', fan.group, V(-0.66, H + 0.05, 0), V(0.66, H + 0.05, 0), V(0, 0, 0.1),
+    [[V(-0.66, H - 0.15, 0), V(-0.66, H + 0.13, 0)], [V(0.66, H - 0.15, 0), V(0.66, H + 0.13, 0)]])
+
+  return { unit, parts, blades, grid, dims }
 }
+
+export const DIM_TEXT = { w: '1.000 mm', h: '1.150 mm', d: '750 mm', fan: 'Ø 660 mm' }
 
 /**
  * Unit outdoor HVAC 3D bergaya blueprint.
  * `stateRef.current` = { explode: 0..1, focus: ['coil', ...], yaw: rad, auto?: bool }
  * Dibaca tiap frame, jadi scroll tidak memicu render ulang React.
  */
-export default function HvacScene({ stateRef, labels = [], className = '', autoRotate = true, tilt = true }) {
+export default function HvacScene({ stateRef, labels = [], className = '', autoRotate = true, tilt = true, airflow = false }) {
   const mount = useRef(null)
   const [failed, setFailed] = useState(false)
 
@@ -220,12 +243,45 @@ export default function HvacScene({ stateRef, labels = [], className = '', autoR
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100)
-    const { unit, parts, blades, grid } = buildUnit()
+    const { unit, parts, blades, grid, dims } = buildUnit()
     scene.add(grid, unit)
     unit.position.y = 0
 
     const labelEls = [...el.querySelectorAll('[data-label]')]
+    const dimEls = [...el.querySelectorAll('[data-dim]')]
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // aliran udara: partikel naik dari kipas
+    let flow = null
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (airflow && !reduceMotion) {
+      const N = 64
+      const pos = new Float32Array(N * 3)
+      const alpha = new Float32Array(N)
+      const sd = Array.from({ length: N }, () => ({}))
+      const spawn = (s, spread) => {
+        const a = Math.random() * Math.PI * 2
+        const r = Math.sqrt(Math.random()) * 0.55
+        s.x = Math.cos(a) * r; s.z = Math.sin(a) * r
+        s.v = 0.16 + Math.random() * 0.16
+        s.ph = Math.random() * 6.28
+        s.life = spread ? Math.random() : 0
+      }
+      sd.forEach((s) => spawn(s, true))
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+      geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1))
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uSize: { value: 8 }, uColor: { value: new THREE.Color(LINE) } },
+        vertexShader: 'attribute float aAlpha; varying float vA; uniform float uSize; void main(){ vA=aAlpha; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=uSize/-mv.z; gl_Position=projectionMatrix*mv; }',
+        fragmentShader: 'varying float vA; uniform vec3 uColor; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(uColor, vA*smoothstep(.5,.05,d)); }',
+      })
+      const points = new THREE.Points(geo, mat)
+      points.frustumCulled = false
+      parts.fan.group.add(points)
+      flow = { N, pos, alpha, sd, spawn, geo, mat }
+    }
 
     let w = 1, h = 1, fit = 1
     const resize = () => {
@@ -235,6 +291,7 @@ export default function HvacScene({ stateRef, labels = [], className = '', autoR
       camera.aspect = w / h
       fit = Math.max(1, 0.95 / camera.aspect)
       camera.updateProjectionMatrix()
+      if (flow) flow.mat.uniforms.uSize.value = (0.07 * canvas.height) / (2 * Math.tan((34 / 2) * Math.PI / 180))
     }
     resize()
     const ro = new ResizeObserver(resize)
@@ -293,6 +350,26 @@ export default function HvacScene({ stateRef, labels = [], className = '', autoR
 
       if (!reduce) blades.rotation.y -= dt * 2.4
 
+      if (flow) {
+        for (let i = 0; i < flow.N; i++) {
+          const s = flow.sd[i]
+          s.life += dt * s.v
+          if (s.life >= 1) flow.spawn(s, false)
+          const k = s.life
+          flow.pos[i * 3] = s.x * (1 + k * 0.7) + Math.sin(t * 1.4 + s.ph) * 0.06 * k
+          flow.pos[i * 3 + 1] = H - 0.05 + k * 2.6
+          flow.pos[i * 3 + 2] = s.z * (1 + k * 0.7) + Math.cos(t * 1.2 + s.ph) * 0.06 * k
+          flow.alpha[i] = Math.sin(Math.PI * k) * 0.7
+        }
+        flow.geo.attributes.position.needsUpdate = true
+        flow.geo.attributes.aAlpha.needsUpdate = true
+      }
+
+      // garis dimensi: tampak utuh saat terakit, bergeser ke ukuran kipas saat dibongkar
+      for (const d of dims) {
+        d.mat.opacity = d.key === 'fan' ? clamp01(ex * 2.2 - 0.5) * 0.95 : clamp01(1 - ex * 1.4) * 0.85
+      }
+
       const anyFocus = focus.length > 0 ? 1 : 0
       for (const n of names) {
         const p = parts[n]
@@ -316,6 +393,16 @@ export default function HvacScene({ stateRef, labels = [], className = '', autoR
       }
 
       renderer.render(scene, camera)
+
+      for (const de of dimEls) {
+        const d = dims.find((x) => x.key === de.dataset.dim)
+        if (!d) continue
+        tmp.copy(d.anchor)
+        d.parent.localToWorld(tmp)
+        tmp.project(camera)
+        de.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * h).toFixed(1)}px, 0)`
+        de.style.opacity = (d.mat.opacity > 0.05 ? Math.min(1, d.mat.opacity * 1.2) : 0).toFixed(2)
+      }
 
       for (const le of labelEls) {
         const p = parts[le.dataset.label]
@@ -344,7 +431,7 @@ export default function HvacScene({ stateRef, labels = [], className = '', autoR
       renderer.forceContextLoss()
       canvas.remove()
     }
-  }, [stateRef, autoRotate, tilt])
+  }, [stateRef, autoRotate, tilt, airflow])
 
   return (
     <div ref={mount} className={`relative overflow-hidden ${className}`} role="img" aria-label="Model 3D unit outdoor HVAC bergaya blueprint">
@@ -353,6 +440,11 @@ export default function HvacScene({ stateRef, labels = [], className = '', autoR
           Browser ini tidak mendukung WebGL, sehingga model 3D tidak ditampilkan.
         </div>
       )}
+      {Object.entries(DIM_TEXT).map(([k, text]) => (
+        <div key={k} data-dim={k} className="pointer-events-none absolute left-0 top-0 opacity-0" style={{ willChange: 'transform' }}>
+          <span className={`block -translate-y-1/2 ${k === 'h' ? '-translate-x-[115%]' : '-translate-x-1/2'} whitespace-nowrap border border-mark/60 bg-bp-deep/85 px-1.5 py-0.5 font-mono text-[11.5px] text-mark`}>{text}</span>
+        </div>
+      ))}
       {labels.map((l) => (
         <div key={l.part} data-label={l.part} className="pointer-events-none absolute left-0 top-0 opacity-0" style={{ willChange: 'transform' }}>
           <span className="flex -translate-y-1/2 items-center">
