@@ -18,20 +18,20 @@ export default function Hero() {
         <div className="absolute inset-0 bg-gradient-to-b from-bp/50 via-bp/70 to-bp" />
       </Parallax>
 
-      <Wrap className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-[clamp(30px,4vw,64px)] lg:grid-cols-[1.25fr_.85fr]">
+      <Wrap wide className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-[clamp(30px,4vw,64px)] lg:grid-cols-[1.5fr_.7fr]">
         <Parallax speed={0.1}>
           <Reveal className="mb-5 inline-flex items-stretch border border-lns font-display uppercase" aria-hidden="true">
             <span className="bg-mark px-3.5 py-1 text-[clamp(24px,2.8vw,36px)] font-bold leading-none text-bp">PT</span>
             <span className="px-4 py-1 text-[clamp(24px,2.8vw,36px)] font-semibold leading-none tracking-[.03em]">Mitra Pratama Engineering</span>
           </Reveal>
-          <Reveal as="h1" className="font-display text-[clamp(42px,min(5.3vw,8.2vh),78px)] font-bold leading-[1.02]">
+          <Reveal as="h1" className="font-display text-[clamp(46px,min(7.2vw,9.6vh),132px)] font-bold leading-[.98]">
             Sistem udara<br className="hidden sm:inline" />{' '}
             yang <em className="hl relative whitespace-nowrap not-italic text-mark">dirancang,</em><br className="hidden sm:inline" />{' '}
             dipasang, dan dirawat<br className="hidden sm:inline" />{' '}
             dengan presisi.
           </Reveal>
-          <Reveal delay={0.1}>
-            <p className="mt-5 max-w-[54ch] text-[clamp(17px,1.6vw,20px)] opacity-90">
+          <Reveal delay={0.1} className="[@media(min-width:1024px)_and_(max-height:800px)]:hidden">
+            <p className="mt-5 max-w-[56ch] text-[clamp(17px,1.5vw,21px)] opacity-90">
               Kami dikenal andal dan tepat dalam menganalisis masalah, menjunjung kejujuran dan profesionalisme, serta menyediakan suku cadang elektrikal dan tata udara dengan harga kompetitif.
             </p>
           </Reveal>

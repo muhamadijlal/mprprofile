@@ -11,8 +11,8 @@ export function Section({ id, tone = 'dark', className = '', children, ...rest }
   )
 }
 
-export function Wrap({ className = '', children }) {
-  return <div className={`mx-auto w-full max-w-[1200px] ${PAD} ${className}`}>{children}</div>
+export function Wrap({ className = '', wide = false, children }) {
+  return <div className={`mx-auto w-full ${wide ? 'max-w-[1560px]' : 'max-w-[1200px]'} ${PAD} ${className}`}>{children}</div>
 }
 
 export function SecHead({ no, title, sub, className = '', compact = false, subClass = '' }) {
