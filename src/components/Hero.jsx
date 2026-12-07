@@ -20,9 +20,12 @@ export default function Hero() {
 
       <Wrap wide className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-[clamp(30px,4vw,64px)] lg:grid-cols-[1.5fr_.7fr]">
         <Parallax speed={0.1}>
-          <Reveal className="mb-5 inline-flex items-stretch border border-lns font-display uppercase" aria-hidden="true">
-            <span className="bg-mark px-3.5 py-1 text-[clamp(24px,2.8vw,36px)] font-bold leading-none text-bp">PT</span>
-            <span className="px-4 py-1 text-[clamp(24px,2.8vw,36px)] font-semibold leading-none tracking-[.03em]">Mitra Pratama Engineering</span>
+          <Reveal className="mb-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-[clamp(16px,2vw,32px)]">
+            <span className="sec-no font-display text-[clamp(48px,5vw,76px)] font-medium leading-[.8]" aria-hidden="true">01</span>
+            <span className="inline-flex items-stretch border border-lns font-display uppercase" aria-hidden="true">
+              <span className="bg-mark px-3.5 py-1 text-[clamp(24px,2.8vw,36px)] font-bold leading-none text-bp">PT</span>
+              <span className="px-4 py-1 text-[clamp(24px,2.8vw,36px)] font-semibold leading-none tracking-[.03em]">Mitra Pratama Engineering</span>
+            </span>
           </Reveal>
           <Reveal as="h1" className="font-display text-[clamp(46px,min(7.2vw,9.6vh),132px)] font-bold leading-[.98]">
             Sistem udara<br className="hidden sm:inline" />{' '}
